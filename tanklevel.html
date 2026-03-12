@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Swanson Flo Level Calculator</title>
+<style>
+body { font-family: Arial, sans-serif; background: #f4f4f4; padding: 20px; max-width: 850px; margin: auto; line-height: 1.4; }
+h1 { color: #0b3d91; text-align: center; margin: 10px 0 5px; }
+.logo { display: block; margin: 0 auto 15px; max-width: 320px; height: auto; }
+.tabs { display: flex; margin-bottom: 20px; border-bottom: 4px solid #0b3d91; }
+.tab-button { flex: 1; padding: 14px; background: #e0e0e0; border: none; cursor: pointer; font-weight: bold; font-size: 15px; }
+.tab-button.active { background: #0b3d91; color: white; }
+input, button { padding: 12px; margin: 8px 0; font-size: 16px; width: 100%; max-width: 420px; border-radius: 4px; border: 1px solid #ccc; }
+button { background: #0b3d91; color: white; border: none; cursor: pointer; font-weight: bold; }
+button:hover { background: #1e5aa8; }
+.output { background: white; padding: 18px; border: 3px solid #0b3d91; border-radius: 8px; margin: 15px 0; font-size: 17px; }
+.footer { text-align: center; margin-top: 40px; font-size: 13px; color: #555; }
+</style>
+</head>
+<body>
+
+<img src="https://swansonflo.com/images/swansonflo/template/swansonflo_mce.png" 
+     alt="Swanson Flo - A Division of MCE" class="logo">
+
+<h1>🛢️ Industrial Tank Level Calculator</h1>
+<p style="text-align:center; color:#0b3d91; font-weight:bold; font-size:18px;">Swanson Flo — A Division of MCE</p>
+
+<div class="tabs">
+  <button class="tab-button active" onclick="openTab(0)">Closed Tank (Dual Capillary)</button>
+  <button class="tab-button" onclick="openTab(1)">Open Tank (Standard)</button>
+  <button class="tab-button" onclick="openTab(2)">Single Capillary (HP Seal)</button>
+</div>
+
+<!-- Tab 1: Closed Tank Dual Capillary -->
+<div id="tab0" class="tab-content">
+  <p><strong>Closed Tank – Dual Capillary Wet Legs</strong></p>
+  <label>H = Distance between taps (inches):</label><br>
+  <input type="number" id="H0" value="120" step="0.1"><br>
+  <label>SG Process Fluid:</label><br>
+  <input type="number" id="SGp0" value="0.85" step="0.01"><br>
+  <label>SG Fill Fluid (capillary):</label><br>
+  <input type="number" id="SGf0" value="0.93" step="0.01"><br>
+  <button onclick="calcClosed()">Calculate LRV / URV</button>
+  <div class="output" id="results0"></div>
+
+  <h2>Live Level from DP Reading</h2>
+  <label>Current DP (inH₂O):</label><br>
+  <input type="number" id="dp0" value="0" step="0.1">
+  <button onclick="liveClosed()">Calculate Level</button>
+  <div class="output" id="live0"></div>
+</div>
+
+<!-- Tab 2: Open Tank -->
+<div id="tab1" class="tab-content" style="display:none;">
+  <p><strong>Open Tank – Standard DP Transmitter</strong></p>
+  <label>H = Distance between taps (inches):</label><br>
+  <input type="number" id="H1" value="120" step="0.1"><br>
+  <label>SG Process Fluid:</label><br>
+  <input type="number" id="SGp1" value="0.85" step="0.01"><br>
+  <button onclick="calcOpen()">Calculate LRV / URV</button>
+  <div class="output" id="results1"></div>
+
+  <h2>Live Level from DP Reading</h2>
+  <label>Current DP (inH₂O):</label><br>
+  <input type="number" id="dp1" value="0" step="0.1">
+  <button onclick="liveOpen()">Calculate Level</button>
+  <div class="output" id="live1"></div>
+</div>
+
+<!-- Tab 3: Single Capillary -->
+<div id="tab2" class="tab-content" style="display:none;">
+  <p><strong>Single Capillary – HP Remote Seal (Elevation Suppression)</strong></p>
+  <label>H = Distance between taps (inches):</label><br>
+  <input type="number" id="H2" value="120" step="0.1"><br>
+  <label>SG Process Fluid:</label><br>
+  <input type="number" id="SGp2" value="0.85" step="0.01"><br>
+  <label>SG Fill Fluid (capillary):</label><br>
+  <input type="number" id="SGf2" value="0.93" step="0.01"><br>
+  <label>Hd = Transmitter elevation BELOW lower tap (inches):</label><br>
+  <input type="number" id="Hd2" value="0" step="0.1"><br>
+  <button onclick="calcSingle()">Calculate LRV / URV</button>
+  <div class="output" id="results2"></div>
+
+  <h2>Live Level from DP Reading</h2>
+  <label>Current DP (inH₂O):</label><br>
+  <input type="number" id="dp2" value="0" step="0.1">
+  <button onclick="liveSingle()">Calculate Level</button>
+  <div class="output" id="live2"></div>
+</div>
+
+<div class="footer">
+  Swanson Flo • A Division of Motion & Control Enterprises (MCE)<br>
+  800-288-7926 • swansonflo.com • Internal Use Only
+</div>
+
+<script>
+function openTab(n) {
+  document.querySelectorAll('.tab-content').forEach((el,i)=>el.style.display=i===n?'block':'none');
+  document.querySelectorAll('.tab-button').forEach((el,i)=>el.classList.toggle('active',i===n));
+}
+
+function calcClosed() {
+  let H = parseFloat(document.getElementById('H0').value);
+  let SGp = parseFloat(document.getElementById('SGp0').value);
+  let SGf = parseFloat(document.getElementById('SGf0').value);
+  let LRV = -(H * SGf);
+  let URV = (H * SGp) - (H * SGf);
+  document.getElementById('results0').innerHTML = `<strong>LRV (4 mA):</strong> ${LRV.toFixed(2)} inH₂O<br><strong>URV (20 mA):</strong> ${URV.toFixed(2)} inH₂O<br><strong>Span:</strong> ${(H*SGp).toFixed(2)} inH₂O`;
+}
+function liveClosed() {
+  let H = parseFloat(document.getElementById('H0').value);
+  let SGp = parseFloat(document.getElementById('SGp0').value);
+  let SGf = parseFloat(document.getElementById('SGf0').value);
+  let DP = parseFloat(document.getElementById('dp0').value);
+  let level = (DP + (H * SGf)) / SGp;
+  let pct = ((DP + (H * SGf)) / (H * SGp)) * 100;
+  document.getElementById('live0').innerHTML = `<strong>Level:</strong> ${level.toFixed(1)} inches (${pct.toFixed(1)} %)`;
+}
+
+function calcOpen() {
+  let H = parseFloat(document.getElementById('H1').value);
+  let SGp = parseFloat(document.getElementById('SGp1').value);
+  let LRV = 0;
+  let URV = H * SGp;
+  document.getElementById('results1').innerHTML = `<strong>LRV (4 mA):</strong> ${LRV.toFixed(2)} inH₂O<br><strong>URV (20 mA):</strong> ${URV.toFixed(2)} inH₂O<br><strong>Span:</strong> ${URV.toFixed(2)} inH₂O`;
+}
+function liveOpen() {
+  let H = parseFloat(document.getElementById('H1').value);
+  let SGp = parseFloat(document.getElementById('SGp1').value);
+  let DP = parseFloat(document.getElementById('dp1').value);
+  let level = DP / SGp;
+  let pct = (DP / (H * SGp)) * 100;
+  document.getElementById('live1').innerHTML = `<strong>Level:</strong> ${level.toFixed(1)} inches (${pct.toFixed(1)} %)`;
+}
+
+function calcSingle() {
+  let H = parseFloat(document.getElementById('H2').value);
+  let SGp = parseFloat(document.getElementById('SGp2').value);
+  let SGf = parseFloat(document.getElementById('SGf2').value);
+  let Hd = parseFloat(document.getElementById('Hd2').value);
+  let LRV = Hd * SGf;
+  let URV = (H * SGp) + (Hd * SGf);
+  document.getElementById('results2').innerHTML = `<strong>LRV (4 mA):</strong> ${LRV.toFixed(2)} inH₂O<br><strong>URV (20 mA):</strong> ${URV.toFixed(2)} inH₂O<br><strong>Span:</strong> ${(H*SGp).toFixed(2)} inH₂O`;
+}
+function liveSingle() {
+  let H = parseFloat(document.getElementById('H2').value);
+  let SGp = parseFloat(document.getElementById('SGp2').value);
+  let SGf = parseFloat(document.getElementById('SGf2').value);
+  let Hd = parseFloat(document.getElementById('Hd2').value);
+  let DP = parseFloat(document.getElementById('dp2').value);
+  let level = (DP - (Hd * SGf)) / SGp;
+  let pct = ((DP - (Hd * SGf)) / (H * SGp)) * 100;
+  document.getElementById('live2').innerHTML = `<strong>Level:</strong> ${level.toFixed(1)} inches (${pct.toFixed(1)} %)`;
+}
+
+openTab(0);
+</script>
+</body>
+</html>
